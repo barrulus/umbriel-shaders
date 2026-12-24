@@ -2,6 +2,7 @@
 local check = require("./check")
 local Catalogue = require("../lib/catalogue")
 local Config = require("../lib/config")
+local Slots = require("../lib/slots")
 
 check.eq(Config.value('a"b\\c\n'), '"a\\"b\\\\c\\n"', "string escaping")
 check.eq(Config.value("\1"), '"\\u0001"', "control characters")
@@ -17,6 +18,7 @@ check.eq(Config.render(empty), HEADER .. "\n", "empty selection renders only the
 local cat = Catalogue.index(require("./fixture"))
 local glow = Catalogue.resolve(cat, cat.byId["border/glow"], "effects.border", "/s")
 local fade = Catalogue.resolve(cat, cat.byId["animation/fade"], "animation.windows_in", "/s")
+local frost = Catalogue.resolve(cat, cat.byId["backdrop/frost"], Slots.backdrop, "/s")
 
 -- A hand-made entry for `id`, with `fields` replacing the defaults.
 local function entry(id, preset, fields)
@@ -40,6 +42,8 @@ local selection = {
   apps = {
     { app_id = "org.gnome.Nautilus", slot = "effects.border", entry = glow },
     { app_id = "mpv", slot = "effects.window" },
+    { app_id = "mpv", slot = Slots.backdrop, entry = frost },
+    { app_id = "foot", slot = Slots.backdrop, entry = frost },
   },
   timing = {
     ["animation.windows_in"] = { duration_ms = 450, curve = "linear" },
@@ -53,6 +57,7 @@ local expected = table.concat({
   "[include]",
   "files = [",
   '  "/s/abc123/animation/fade/effect.toml",',
+  '  "/s/abc123/backdrop/frost/effect.toml",',
   '  "/s/abc123/border/glow/effect.toml",',
   "]",
   "",
@@ -76,6 +81,14 @@ local expected = table.concat({
   "[[window_rule]]",
   'match.app_id = "^mpv$"',
   'window_effect = "off"',
+  "",
+  "[[window_rule]]",
+  'match.app_id = "^mpv$"',
+  'backdrop_effect = "glass.frost"',
+  "",
+  "[[window_rule]]",
+  'match.app_id = "^foot$"',
+  'backdrop_effect = "glass.frost"',
   "",
 }, "\n")
 check.eq(

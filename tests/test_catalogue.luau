@@ -1,6 +1,7 @@
 -- SPDX-License-Identifier: MIT
 local check = require("./check")
 local Catalogue = require("../lib/catalogue")
+local Slots = require("../lib/slots")
 local data = require("./fixture")
 
 check.eq(Catalogue.index({ schema_version = 2, effects = {} }), nil, "unknown schema rejected")
@@ -12,14 +13,14 @@ check.eq(
 
 local cat = Catalogue.index(data)
 check.eq(cat.revision, "abc123", "revision")
-check.eq(#cat.effects, 2, "companions and unsafe effects are not listed")
+check.eq(#cat.effects, 3, "companions and unsafe effects are not listed")
 check.eq(cat.effects[1].id, "animation/fade", "sorted by name")
 check.eq(cat.byId["cursor/evil"], nil, "effects with unsafe paths are dropped")
 check.truthy(cat.byId["window/glow-overlay"], "companions are indexed by id")
 check.eq(cat.byPreset["glow"].id, "border/glow", "indexed by preset")
-check.eq(#cat.families, 1, "families")
+check.eq(#cat.families, 2, "families")
 
-check.eq(#Catalogue.search(cat.effects, "", nil), 2, "empty query matches all")
+check.eq(#Catalogue.search(cat.effects, "", nil), #cat.effects, "empty query matches all")
 check.eq(#Catalogue.search(cat.effects, "SOFT", nil), 1, "case-insensitive description match")
 check.eq(#Catalogue.search(cat.effects, "", "animation.windows_out"), 1, "slot filter")
 check.eq(
@@ -62,9 +63,23 @@ check.eq(slots["effects.border"].id, "border/glow", "family border member")
 check.eq(slots["animation.windows_in"].id, "animation/fade", "family animation member")
 check.eq(slots["animation.enabled"], nil, "non-selector keys ignored")
 
+local glass = cat.families[2]
+local backdrops = Catalogue.search(cat.effects, "", Slots.backdrop)
+check.eq(#backdrops, 1, "backdrop is listed without activation")
+check.eq(#glass.alternatives, 1, "only available family alternatives")
+check.eq(glass.alternatives[1], backdrops[1], "family and Browse offer the same preset")
+check.eq(next(Catalogue.familySlots(cat, glass)), nil, "no family default")
+local frost = Catalogue.resolve(cat, backdrops[1], Slots.backdrop, "/s")
+check.eq(next(frost.settings), nil, "no global selector")
+check.eq(#frost.files, 3, "preset and both passes retained")
+
 local function catalogueWith(effects, families)
   return { schema_version = 1, source = data.source, effects = effects, families = families or {} }
 end
+
+local missing = table.clone(backdrops[1])
+missing.install_files = { missing.config_example }
+check.eq(#Catalogue.index(catalogueWith({ missing })).effects, 0, "example cannot replace preset")
 
 -- A well-formed listable effect, adjusted by `change`.
 local function probe(change)
@@ -95,6 +110,12 @@ for _, case in
       "missing name",
       function(e)
         e.name = nil
+      end,
+    },
+    {
+      "ordinary effect without activation",
+      function(e)
+        e.activation = nil
       end,
     },
     {
@@ -153,7 +174,7 @@ table.insert(
 )
 check.eq(
   #Catalogue.index(catalogueWith(withEvilDep)).effects,
-  2,
+  #cat.effects,
   "unsafe dependency hides the effect"
 )
 
