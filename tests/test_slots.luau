@@ -2,7 +2,9 @@
 local check = require("./check")
 local Slots = require("../lib/slots")
 
-check.eq(#Slots.list, 13, "thirteen slots")
+check.eq(#Slots.list, 14, "fourteen destinations")
+check.eq(Slots.kind(Slots.backdrop), "backdrop", "imported backdrop kind")
+check.eq(table.find(Slots.global, Slots.backdrop), nil, "backdrop is per-app only")
 check.eq(Slots.kind("effects.border"), "border", "effects kind")
 check.eq(Slots.kind("animation.windows_in"), "animation", "animation kind")
 check.eq(Slots.key("animation.windows_in"), "animation_windows_in", "translation key")

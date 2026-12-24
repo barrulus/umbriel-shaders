@@ -64,6 +64,20 @@ return {
       },
     },
     {
+      id = "backdrop/frost",
+      name = "Frost",
+      role = "effect",
+      kind = "backdrop",
+      preset = "glass.frost",
+      uses = { "window_rule.backdrop_effect" },
+      config_example = "backdrop/frost/config.toml",
+      install_files = {
+        "backdrop/frost/effect.toml",
+        "backdrop/frost/passes/finish.glsl",
+        "backdrop/frost/passes/refract.glsl",
+      },
+    },
+    {
       id = "cursor/evil",
       name = "Evil",
       role = "effect",
@@ -95,5 +109,6 @@ return {
         },
       },
     },
+    { id = "glass", name = "Glass", members = { "backdrop/frost", "backdrop/missing" } },
   },
 }
