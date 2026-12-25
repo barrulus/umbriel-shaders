@@ -34,15 +34,23 @@ local function byName(a, b)
   return a.name:lower() < b.name:lower()
 end
 
--- Settings become TOML: keys must be bare-key-safe dotted paths and values scalars.
+-- Settings become TOML: keys must be dotted bare keys with no empty segment, values scalars.
+local function validKey(key)
+  if type(key) ~= "string" then
+    return false
+  end
+  for _, part in ipairs(key:split(".")) do
+    if not part:match("^[%w_%-]+$") then
+      return false
+    end
+  end
+  return true
+end
+
 local function validSettings(settings)
   for key, value in pairs(settings) do
     local t = type(value)
-    if
-      type(key) ~= "string"
-      or not key:match("^[%w_%-]+[%w_.%-]*$")
-      or (t ~= "string" and t ~= "number" and t ~= "boolean")
-    then
+    if not validKey(key) or (t ~= "string" and t ~= "number" and t ~= "boolean") then
       return false
     end
   end
@@ -77,11 +85,11 @@ end
 
 function M.index(data)
   if type(data) ~= "table" or data.schema_version ~= 1 or type(data.effects) ~= "table" then
-    return nil, "unsupported catalogue"
+    return nil, noctalia.tr("error.catalogue")
   end
   local revision = type(data.source) == "table" and data.source.revision
   if type(revision) ~= "string" or not revision:match("^%x+$") then
-    return nil, "unsupported catalogue revision"
+    return nil, noctalia.tr("error.catalogue_revision")
   end
   local cat = { revision = revision, effects = {}, byId = {}, byPreset = {}, families = {} }
   for _, effect in ipairs(data.effects) do
@@ -93,7 +101,6 @@ function M.index(data)
     end
     if usable then
       cat.byId[effect.id] = effect
-      cat.byPreset[effect.preset] = effect
       if isListable(effect) then
         table.insert(cat.effects, effect)
       end
@@ -113,6 +120,10 @@ function M.index(data)
     end
   end
   cat.effects = listed
+  -- Families select members by preset; only offer effects that can be applied.
+  for _, effect in ipairs(listed) do
+    cat.byPreset[effect.preset] = effect
+  end
   table.sort(cat.effects, byName)
   for _, family in ipairs(type(data.families) == "table" and data.families or {}) do
     if isFamily(family) then
@@ -243,7 +254,7 @@ function M.fetch(dataDir, cb)
     cb(cat)
   end)
   if not started then
-    cb(nil, "request not started")
+    cb(nil, noctalia.tr("error.request"))
   end
 end
 
