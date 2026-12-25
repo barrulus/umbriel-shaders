@@ -8,7 +8,7 @@ M.chunkBytes = 8192
 function M.decode(text, pause, decode)
   decode = decode or noctalia.json.decode
   if type(text) ~= "string" or #text > M.maxBytes then
-    error("catalogue exceeds the JSON size limit", 0)
+    error(noctalia.tr("error.catalogue_json_size"), 0)
   end
   local pos, length, scanned = 1, #text, 0
   local function advance()
@@ -31,7 +31,7 @@ function M.decode(text, pause, decode)
   local function expect(byte)
     whitespace()
     if text:byte(pos) ~= byte then
-      error("invalid JSON at byte " .. pos, 0)
+      error(noctalia.tr("error.catalogue_json_at", { byte = tostring(pos) }), 0)
     end
     advance()
   end
@@ -72,7 +72,7 @@ function M.decode(text, pause, decode)
       elseif byte == 123 or byte == 91 then
         depth += 1
         if nesting + depth > 64 then
-          error("catalogue exceeds the JSON nesting limit", 0)
+          error(noctalia.tr("error.catalogue_json_depth"), 0)
         end
       else
         depth -= 1
@@ -92,7 +92,7 @@ function M.decode(text, pause, decode)
   local value
   value = function(depth)
     if depth > 64 then
-      error("catalogue exceeds the JSON nesting limit", 0)
+      error(noctalia.tr("error.catalogue_json_depth"), 0)
     end
     whitespace()
     local start, first = pos, text:byte(pos)
@@ -106,7 +106,7 @@ function M.decode(text, pause, decode)
       return decoded
     end
     if first ~= 123 and first ~= 91 then
-      error("invalid or oversized JSON value at byte " .. start, 0)
+      error(noctalia.tr("error.catalogue_json_value", { byte = tostring(start) }), 0)
     end
     advance()
     local out, index = {}, 0
@@ -121,7 +121,7 @@ function M.decode(text, pause, decode)
       if first == 123 then
         whitespace()
         if text:byte(pos) ~= 34 then
-          error("invalid JSON object key at byte " .. pos, 0)
+          error(noctalia.tr("error.catalogue_json_at", { byte = tostring(pos) }), 0)
         end
         key = value(depth + 1)
         expect(58)
@@ -141,7 +141,7 @@ function M.decode(text, pause, decode)
   local result = value(0)
   whitespace()
   if pos <= length then
-    error("trailing JSON data at byte " .. pos, 0)
+    error(noctalia.tr("error.catalogue_json_trailing", { byte = tostring(pos) }), 0)
   end
   return result
 end
