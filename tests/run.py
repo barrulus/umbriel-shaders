@@ -22,7 +22,11 @@ def main() -> int:
         tree = Path(temp)
         (tree / "lib").mkdir()
         for module in (ROOT / "umbriel-shaders" / "lib").glob("*.luau"):
-            (tree / "lib" / module.name).write_text(REQUIRE.sub(r'require("\1")', module.read_text()))
+            source = REQUIRE.sub(r'require("\1")', module.read_text())
+            # The upstream plugin translates validation errors; pure-module tests
+            # need only stable keys, not the shell's translation service.
+            source = 'local noctalia = { tr = function(key) return key end }\n' + source
+            (tree / "lib" / module.name).write_text(source)
         shutil.copytree(ROOT / "tests", tree / "tests", ignore=shutil.ignore_patterns("*.py", "__pycache__"))
         failures = 0
         for test in sorted((tree / "tests").glob("test_*.luau")):

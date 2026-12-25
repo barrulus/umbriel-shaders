@@ -17,6 +17,7 @@ check.eq(cat.effects[1].id, "animation/fade", "sorted by name")
 check.eq(cat.byId["cursor/evil"], nil, "effects with unsafe paths are dropped")
 check.truthy(cat.byId["window/glow-overlay"], "companions are indexed by id")
 check.eq(cat.byPreset["glow"].id, "border/glow", "indexed by preset")
+check.eq(cat.byPreset["glow-overlay"], nil, "upstream companion preset exclusion is preserved")
 check.eq(#cat.families, 1, "families")
 
 check.eq(#Catalogue.search(cat.effects, "", nil), 2, "empty query matches all")
@@ -85,6 +86,16 @@ end
 
 local function listed(change)
   return #Catalogue.index(catalogueWith({ probe(change) })).effects
+end
+
+for _, key in ipairs({ ".effects", "effects.", "effects..border" }) do
+  check.eq(
+    listed(function(e)
+      e.activation.settings[key] = "probe"
+    end),
+    0,
+    "upstream dotted-key validation: " .. key
+  )
 end
 
 check.eq(listed(), 1, "a well-formed probe is listed")
