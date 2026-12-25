@@ -36,6 +36,7 @@ int main(int argc, char** argv) {
     scripting::ScriptApiContext api;
     LuauHost host(api, "barrulus/umbriel-shaders:test");
     host.setPluginDir(root / "umbriel-shaders");
+    host.loadTranslations();
     scripting::PluginBindingContext context;
     context.ownerId = "barrulus/umbriel-shaders:test";
     context.host = &host;
